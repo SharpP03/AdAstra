@@ -136,3 +136,9 @@ Odcinki tranzytowe (sprzed zmiany): Hub → pole, pole → stacja, stacja → od
 * **Decyzja / podejście:** rdzeń ma małą (ok. 18 m) gwiazdkę zwróconą zawsze do kamery: cztery promienie przecinające się w środku rdzenia, słabsze skośne i świecący środek łapiący bloom. Gwiazdka oddycha w rytm pulsu rdzenia, a co 3–6 s (losowo) na ok. 0,35 s urasta do ×2. Unoszące się z rdzenia drobiny dodają ruch.
 * **Dlaczego:** z daleka oko łapie zmianę, a nie stały kształt – krótkie mignięcie przyciąga uwagę bez stałej dominacji w kadrze, a z bliska gwiazdka nie zasłania rdzenia. Gwiazdka kojarzy się z obiektem świecącym (nagrodą), snop raczej z oznaczeniem miejsca. Odrzucono: więcej cząsteczek wokół rdzenia (szum w i tak ruchliwej scenie), ciemny pas w dysku (odrzucony w grillu) oraz skan podświetlający rdzenie w HUD – przeniesiony jako pomysł do #98, bo to osobna mechanika, a nie wygląd.
 * **Powiązane:** #71, #98, GAMEPLAY 4.3, `StasisCore.cs`, `StasisCore.prefab`.
+
+## Pasek wytrzymałości reaguje na zdarzenie zamiast odpytywania, refactor/health-bar-event, 2026-11-28
+* **Problem / kontekst:** `HealthSystem` od początku wywoływał zdarzenie `OnHealthChanged`, ale nikt go nie subskrybował. `UI_Manager` odczytywał `currentHealth` w każdej klatce, więc opis w pracy („interfejs korzysta ze zdarzenia”) nie zgadzał się z kodem.
+* **Decyzja / podejście:** `UI_Manager` subskrybuje `OnHealthChanged` w `OnEnable` i wypisuje się w `OnDisable`, tak jak przy `OnImpact` i `OnRepaired`. Wartość początkową paska ustawia `Start`, bo wtedy `HealthSystem.Awake` już ustawił pełną wytrzymałość.
+* **Dlaczego:** wytrzymałość zmienia się rzadko (trafienie, naprawa), więc odpytywanie co klatkę jest zbędne, a zdarzenie oddziela moduł kadłuba od UI (wzorzec Obserwator). Pasek paliwa nadal odczytuje wartość co klatkę, bo paliwo zmienia się w sposób ciągły podczas lotu i `FuelSystem` nie ma zdarzenia.
+* **Powiązane:** #103, `UI_Manager.cs`, `HealthSystem.cs`; praca, podrozdz. 6.1.
