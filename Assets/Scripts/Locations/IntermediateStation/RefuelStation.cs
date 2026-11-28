@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -16,6 +17,9 @@ public class RefuelStation : MonoBehaviour
     private float lastStayTime = float.NegativeInfinity;
     private float lastFlowTime = float.NegativeInfinity;
     private bool isRefueling;
+
+    // Reused buffer for the ship's IRefillable components, so the per-step lookup does not allocate.
+    private readonly List<IRefillable> refillables = new List<IRefillable>();
 
     /// <summary>Raised whenever the station's reserve changes; the argument is the remaining fraction (0–1).</summary>
     public event Action<float> FuelChanged;
@@ -67,7 +71,8 @@ public class RefuelStation : MonoBehaviour
             body.AddForce(-body.linearVelocity * config.catchDrag, ForceMode.Acceleration);
 
         if (body.linearVelocity.magnitude > config.maxDockSpeed) return;
-        if (!body.TryGetComponent(out FuelRefillable fuel)) return;
+        IRefillable fuel = FindFuelTarget(body);
+        if (fuel == null) return;
 
         // Only fuel the ship actually accepted leaves the reserve, so a full tank does not drain the station.
         float offered = Mathf.Min(config.fuelPerSecond * Time.fixedDeltaTime, remainingFuel);
@@ -78,6 +83,20 @@ public class RefuelStation : MonoBehaviour
         remainingFuel = Mathf.Max(0f, remainingFuel - accepted);
         FuelChanged?.Invoke(RemainingFraction);
         if (!isRefueling) SetRefueling(true);
+    }
+
+    /// <summary>
+    /// Finds the ship's fuel refill target through the shared IRefillable contract, the same way salvage crates do,
+    /// so the station does not depend on a concrete refill class.
+    /// </summary>
+    private IRefillable FindFuelTarget(Rigidbody body)
+    {
+        body.GetComponents(refillables);
+        foreach (IRefillable refillable in refillables)
+        {
+            if (refillable.Kind == ResourceKind.Fuel) return refillable;
+        }
+        return null;
     }
 
     private void SetRefueling(bool value)
