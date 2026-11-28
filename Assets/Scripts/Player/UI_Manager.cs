@@ -41,13 +41,21 @@ public class UI_Manager : MonoBehaviour
     private void OnEnable()
     {
         if (hullImpacts != null) hullImpacts.OnImpact += HandleImpact;
-        if (healthSystem != null) healthSystem.OnRepaired += HandleRepaired;
+        if (healthSystem != null)
+        {
+            healthSystem.OnRepaired += HandleRepaired;
+            healthSystem.OnHealthChanged += HandleHealthChanged;
+        }
     }
 
     private void OnDisable()
     {
         if (hullImpacts != null) hullImpacts.OnImpact -= HandleImpact;
-        if (healthSystem != null) healthSystem.OnRepaired -= HandleRepaired;
+        if (healthSystem != null)
+        {
+            healthSystem.OnRepaired -= HandleRepaired;
+            healthSystem.OnHealthChanged -= HandleHealthChanged;
+        }
     }
 
     private void AssignSystems() {
@@ -72,15 +80,21 @@ public class UI_Manager : MonoBehaviour
 
     void Start()
     {
-
+        // Start runs after every Awake, so HealthSystem has already set its starting value.
+        healthBar.value = healthSystem.currentHealth;
     }
 
     void Update()
     {
         fuelBar.value = fuelSystem.currentFuel;
-        healthBar.value = healthSystem.currentHealth;
         UpdateImpactFlash();
         UpdateRepairPopup();
+    }
+
+    private void HandleHealthChanged(float current, float max)
+    {
+        healthBar.maxValue = max;
+        healthBar.value = current;
     }
 
     private void HandleImpact(float strength, Vector3 point, Vector3 normal)
